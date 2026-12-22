@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipStudio — Team Shorts Clipper</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind Config for Custom Brand Palette -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0f0f12',
+            card: '#18181c',
+            cardHover: '#202026',
+            gold: '#C9A24D',
+            goldLight: '#dfc07a',
+            goldDark: '#9e7c33',
+            crisp: '#FAF9F6',
+            muted: '#9ca3af',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Base styling & smooth scrollbars */
+    body {
+      background-color: #0f0f12;
+      color: #FAF9F6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f0f12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2c2c34;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C9A24D;
+    }
+    /* Hide scrollbar for horizontal tab strip on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Toast animation */
+    @keyframes slideUp {
+      from { transform: translate(-50%, 16px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-obsidian text-crisp antialiased selection:bg-gold/30 selection:text-crisp pb-24">
+
+  <!-- =====================================================================
+       TOP HEADER
+  ====================================================================== -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-obsidian/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-gold to-goldDark text-obsidian shadow-lg shadow-gold/15">
+          <!-- Scissors Icon SVG -->
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="3"></circle>
+            <circle cx="6" cy="18" r="3"></circle>
+            <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+            <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+            <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-crisp sm:text-lg">ClipStudio</h1>
+            <span class="hidden rounded-full border border-gold/30 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold sm:inline-block">Shorts</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-muted">
+            <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span id="teamStatusText">Team Online • Local Queue</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2">
+        <button
+          id="openWorkerBtn"
+          type="button"
+          class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-card px-3 py-2 text-xs font-medium text-crisp transition hover:border-gold/40 hover:text-gold active:scale-95"
+          title="Open Google Colab Python Worker Script"
+        >
+          <!-- Terminal Icon -->
+          <svg class="h-4 w-4 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+          <span class="hidden sm:inline">Worker Script</span>
+        </button>
+
+        <button
+          id="openSettingsBtn"
+          type="button"
+          class="flex items-center justify-center rounded-xl border border-white/10 bg-card p-2 text-crisp transition hover:border-gold/40 hover:text-gold active:scale-95"
+          aria-label="Open Settings"
+          title="Settings & API Key"
+        >
+          <!-- Settings Gear Icon -->
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN CONTENT CONTAINER
+  ====================================================================== -->
+  <main class="mx-auto max-w-4xl space-y-6 px-4 pt-5 sm:px-6">
+
+    <!-- 1. INPUT CARD -->
+    <section class="rounded-2xl border border-white/10 bg-card p-4 shadow-xl sm:p-6">
+      <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-crisp sm:text-base">Source Video</h2>
+          <p class="text-xs text-muted">Paste a video URL or upload a file to extract viral 9:16 Shorts.</p>
+        </div>
+
+        <!-- Mode Indicator Badge -->
+        <span id="apiModeBadge" class="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-obsidian px-2.5 py-1 text-[11px] font-medium text-muted">
+          <span class="h-1.5 w-1.5 rounded-full bg-gold"></span>
+          Demo Mode (Instant)
+        </span>
+      </div>
+
+      <!-- Input Mode Toggle -->
+      <div class="mb-4 grid grid-cols-2 rounded-xl border border-white/10 bg-obsidian p-1">
+        <button
+          id="modeLinkBtn"
+          type="button"
+          class="flex items-center justify-center gap-2 rounded-lg bg-card px-3 py-2 text-xs font-semibold text-gold shadow-sm transition sm:text-sm"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+          Paste Video Link
+        </button>
+        <button
+          id="modeFileBtn"
+          type="button"
+          class="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted transition hover:text-crisp sm:text-sm"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Upload Video File
+        </button>
+      </div>
+
+      <!-- Link Input Container -->
+      <div id="linkInputBox" class="mb-4">
+        <label for="videoUrlInput" class="mb-1.5 block text-xs font-medium text-muted">YouTube, TikTok, Instagram, or Podcast URL</label>
+        <div class="relative">
+          <input
+            id="videoUrlInput"
+            type="url"
+            placeholder="https://www.youtube.com/watch?v=..."
+            class="w-full rounded-xl border border-white/10 bg-obsidian px-4 py-3 pr-20 text-sm text-crisp placeholder-white/25 outline-none transition focus:border-gold/60 focus:ring-2 focus:ring-gold/20"
+          />
+          <button
+            id="pasteUrlBtn"
+            type="button"
+            class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg border border-white/10 bg-card px-2.5 py-1.5 text-[11px] font-medium text-muted transition hover:border-gold/40 hover:text-gold"
+          >
+            Paste
+          </button>
+        </div>
+      </div>
+
+      <!-- File Upload Container -->
+      <div id="fileInputBox" class="mb-4 hidden">
+        <label
+          id="dropZone"
+          for="videoFileInput"
+          class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/15 bg-obsidian/70 px-4 py-7 text-center transition hover:border-gold/50 hover:bg-obsidian"
+        >
+          <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-gold/10 text-gold">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <p id="fileLabelText" class="text-sm font-medium text-crisp">Tap to select video or drag & drop</p>
+          <p class="mt-1 text-xs text-muted">MP4, MOV, MKV, WEBM supported</p>
+          <input id="videoFileInput" type="file" accept="video/*" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Duration Preset & Analyze Button -->
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div class="flex-1">
+          <label for="durationPreset" class="mb-1.5 block text-xs font-medium text-muted">Clip Duration Target</label>
+          <select
+            id="durationPreset"
+            class="w-full rounded-xl border border-white/10 bg-obsidian px-3.5 py-3 text-sm text-crisp outline-none transition focus:border-gold/60 focus:ring-2 focus:ring-gold/20"
+          >
+            <option value="90-150" selected>90–150s (YouTube Shorts — Recommended)</option>
+            <option value="60">~60s (Classic Short)</option>
+            <option value="90-120">90–120s (Mid-Length Short)</option>
+            <option value="120-150">120–150s (Deep Story Short)</option>
+            <option value="150-180">Up to 180s (Max YouTube Short)</option>
+          </select>
+        </div>
+
+        <button
+          id="analyzeBtn"
+          type="button"
+          class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold to-goldLight px-5 py-3 text-sm font-bold text-obsidian shadow-lg shadow-gold/15 transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[210px]"
+        >
+          <!-- Sparkles Icon -->
+          <svg id="analyzeIcon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path>
+          </svg>
+          <!-- Spinner (Hidden by default) -->
+          <svg id="analyzeSpinner" class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <span id="analyzeBtnText">Analyze & Find Clips</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. TEAM CLIP QUEUE SECTION -->
+    <section class="space-y-4">
+      <!-- Queue Header + Filter Tabs -->
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-2">
+          <h2 class="text-base font-bold text-crisp">Team Clip Queue</h2>
+          <span id="queueCountBadge" class="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-gold">0</span>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+          <button data-filter="all" class="filter-tab whitespace-nowrap rounded-xl border border-gold/50 bg-gold/15 px-3.5 py-1.5 text-xs font-semibold text-gold transition">All</button>
+          <button data-filter="pending" class="filter-tab whitespace-nowrap rounded-xl border border-white/10 bg-card px-3.5 py-1.5 text-xs font-medium text-muted transition hover:text-crisp">Pending</button>
+          <button data-filter="approved" class="filter-tab whitespace-nowrap rounded-xl border border-white/10 bg-card px-3.5 py-1.5 text-xs font-medium text-muted transition hover:text-crisp">Approved</button>
+          <button data-filter="published" class="filter-tab whitespace-nowrap rounded-xl border border-white/10 bg-card px-3.5 py-1.5 text-xs font-medium text-muted transition hover:text-crisp">Published</button>
+        </div>
+      </div>
+
+      <!-- Clips Container -->
+      <div id="clipsContainer" class="space-y-4"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden rounded-2xl border border-dashed border-white/10 bg-card/50 px-6 py-12 text-center">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-muted">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+            <line x1="7" y1="2" x2="7" y2="22"></line>
+            <line x1="17" y1="2" x2="17" y2="22"></line>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+          </svg>
+        </div>
+        <h3 class="text-sm font-semibold text-crisp">No clips in this view</h3>
+        <p class="mt-1 text-xs text-muted">Paste a link or upload a video above and click <strong>Analyze & Find Clips</strong>.</p>
+      </div>
+
+      <!-- Bulk Export Bar for Team -->
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-card/80 p-3.5">
+        <p class="text-xs text-muted">
+          Ready to run in Colab? Export all <span id="approvedCountText" class="font-semibold text-gold">0</span> approved/published clips as JSON.
+        </p>
+        <div class="flex items-center gap-2">
+          <button
+            id="copyApprovedJsonBtn"
+            type="button"
+            class="rounded-xl border border-gold/40 bg-gold/10 px-3.5 py-2 text-xs font-semibold text-gold transition hover:bg-gold/20 active:scale-95"
+          >
+            Copy Approved JSON
+          </button>
+          <button
+            id="clearAllClipsBtn"
+            type="button"
+            class="rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs font-medium text-muted transition hover:border-red-500/40 hover:text-red-400 active:scale-95"
+          >
+            Clear All
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       SETTINGS MODAL
+  ====================================================================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-card shadow-2xl">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gold/15 text-gold">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"></path>
+            </svg>
+          </span>
+          <h3 class="text-sm font-bold text-crisp sm:text-base">Settings & Gemini API</h3>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="rounded-lg p-1.5 text-muted hover:bg-white/5 hover:text-crisp">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="space-y-4 p-5">
+        <div>
+          <label for="geminiApiKeyInput" class="mb-1.5 block text-xs font-medium text-crisp">Gemini API Key (Optional)</label>
+          <input
+            id="geminiApiKeyInput"
+            type="password"
+            placeholder="AIzaSy... (Leave empty for instant Demo Mode)"
+            class="w-full rounded-xl border border-white/10 bg-obsidian px-3.5 py-2.5 text-sm text-crisp placeholder-white/25 outline-none transition focus:border-gold/60"
+          />
+          <p class="mt-1.5 text-[11px] leading-relaxed text-muted">
+            Saved locally in your browser. When set, <strong>Analyze & Find Clips</strong> calls Gemini directly to propose timestamps, titles, descriptions, and tags.
+          </p>
+        </div>
+
+        <div>
+          <label for="geminiModelInput" class="mb-1.5 block text-xs font-medium text-crisp">Gemini Model</label>
+          <select
+            id="geminiModelInput"
+            class="w-full rounded-xl border border-white/10 bg-obsidian px-3.5 py-2.5 text-sm text-crisp outline-none focus:border-gold/60"
+          >
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Fast & Free Tier)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          </select>
+        </div>
+
+        <div class="rounded-xl border border-white/10 bg-obsidian p-3.5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-semibold text-gold">Quick FFmpeg 9:16 Template</span>
+            <button id="copyQuickFfmpegBtn" type="button" class="text-[11px] font-medium text-muted hover:text-gold">Copy</button>
+          </div>
+          <pre class="overflow-x-auto text-[11px] leading-relaxed text-white/80"><code>ffmpeg -ss 00:15 -to 02:20 -i input.mp4 -vf "crop=ih*9/16:ih" -c:v libx264 -preset fast -c:a aac short_01.mp4</code></pre>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="clearApiKeyBtn" type="button" class="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-muted hover:text-crisp">
+            Clear Key
+          </button>
+          <button id="saveSettingsBtn" type="button" class="rounded-xl bg-gold px-5 py-2 text-xs font-bold text-obsidian hover:bg-goldLight">
+            Save Settings
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       PYTHON WORKER SCRIPT MODAL (GOOGLE COLAB)
+  ====================================================================== -->
+  <div id="workerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-card shadow-2xl">
+      <!-- Header -->
+      <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div>
+          <h3 class="text-sm font-bold text-crisp sm:text-base">Google Colab Worker Script (Free)</h3>
+          <p class="text-[11px] text-muted">Downloads via yt-dlp, cuts 9:16 vertical Shorts via FFmpeg, and uploads via YouTube Data API v3.</p>
+        </div>
+        <button id="closeWorkerBtn" type="button" class="rounded-lg p-1.5 text-muted hover:bg-white/5 hover:text-crisp">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span class="rounded-lg border border-gold/30 bg-gold/10 px-2.5 py-1 text-[11px] font-medium text-gold">
+            Step 1: Paste approved JSON • Step 2: Run in Colab
+          </span>
+          <button
+            id="copyWorkerScriptBtn"
+            type="button"
+            class="rounded-xl bg-gold px-3.5 py-1.5 text-xs font-bold text-obsidian hover:bg-goldLight active:scale-95"
+          >
+            Copy Python Script
+          </button>
+        </div>
+        <pre id="workerScriptCode" class="overflow-x-auto rounded-xl border border-white/10 bg-obsidian p-4 text-[11px] leading-relaxed text-emerald-300/90"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION
+  ====================================================================== -->
+  <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-xl border border-gold/40 bg-card/95 px-4 py-2.5 text-xs font-semibold text-crisp shadow-2xl shadow-black/60 backdrop-blur-md">
+    <div class="flex items-center gap-2">
+      <span class="h-2 w-2 rounded-full bg-gold"></span>
+      <span id="toastMessage">Saved</span>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT
+  ====================================================================== -->
+  <script>
+    // Storage Keys
+    const STORAGE_KEY_CLIPS = 'clipstudio_clips_v1';
+    const STORAGE_KEY_SETTINGS = 'clipstudio_settings_v1';
+
+    // App State
+    let state = {
+      inputMode: 'link', // 'link' | 'file'
+      selectedFileName: '',
+      activeFilter: 'all', // 'all' | 'pending' | 'approved' | 'published'
+      clips: [],
+      settings: {
+        apiKey: '',
+        model: 'gemini-2.5-flash',
+      },
+    };
+
+    // Python Google Colab Worker Script Template
+    const PYTHON_WORKER_TEMPLATE = `# ==============================================================================
+# ClipStudio — Free Google Colab Worker (yt-dlp + FFmpeg + YouTube Data API v3)
+# ==============================================================================
+# Run this first line in a Colab cell to install dependencies:
+# !pip install -q yt-dlp google-api-python-client google-auth-oauthlib
+
+import json
+import os
+import subprocess
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaFileUpload
+from google_auth_oauthlib.flow import InstalledAppFlow
+
+# 1. Paste the JSON copied from ClipStudio ("Copy Approved JSON")
+APPROVED_QUEUE_JSON = r'''
+[]
+'''
+
+def download_source(url: str, output_file: str = "source.mp4"):
+    """Download video using yt-dlp."""
+    cmd = [
+        "yt-dlp",
+        "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+        "--merge-output-format", "mp4",
+        "-o", output_file,
+        url
+    ]
+    subprocess.run(cmd, check=True)
+
+def cut_vertical_short(input_file: str, start: str, end: str, output_file: str):
+    """Cut a 9:16 vertical Short using FFmpeg."""
+    cmd = [
+        "ffmpeg", "-y",
+        "-ss", start,
+        "-to", end,
+        "-i", input_file,
+        "-vf", "crop=ih*9/16:ih,scale=1080:1920",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "22",
+        "-c:a", "aac", "-b:a", "128k",
+        output_file
+    ]
+    subprocess.run(cmd, check=True)
+
+def get_youtube_service(client_secrets_file: str = "client_secret.json"):
+    """Authenticate with YouTube Data API v3 using OAuth 2.0."""
+    scopes = ["https://www.googleapis.com/auth/youtube.upload"]
+    flow = InstalledAppFlow.from_client_secrets_file(client_secrets_file, scopes)
+    credentials = flow.run_local_server(port=0)
+    return build("youtube", "v3", credentials=credentials)
+
+def upload_to_youtube(youtube, video_path: str, clip: dict, privacy: str = "private"):
+    """Upload the cut Short to YouTube (starts as 'private' for safety)."""
+    tags = [t.strip() for t in clip.get("tags", "").split(",") if t.strip()]
+    body = {
+        "snippet": {
+            "title": clip["title"][:100],
+            "description": clip["description"],
+            "tags": tags,
+            "categoryId": "22"
+        },
+        "status": {
+            "privacyStatus": privacy,
+            "selfDeclaredMadeForKids": False
+        }
+    }
+    media = MediaFileUpload(video_path, chunksize=-1, resumable=True)
+    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+    response = request.execute()
+    print(f"Uploaded: https://youtube.com/shorts/{response['id']}")
+
+def main():
+    queue = json.loads(APPROVED_QUEUE_JSON)
+    if not queue:
+        print("Queue is empty! Paste your Approved JSON from ClipStudio.")
+        return
+
+    youtube = get_youtube_service("client_secret.json")
+
+    for idx, clip in enumerate(queue, start=1):
+        source_url = clip.get("sourceUrl", "")
+        source_file = "source.mp4"
+        out_file = f"short_{idx:02d}.mp4"
+
+        if source_url.startswith("http"):
+            print(f"[{idx}] Downloading {source_url} ...")
+            download_source(source_url, source_file)
+
+        print(f"[{idx}] Cutting {clip['start']} -> {clip['end']} ...")
+        cut_vertical_short(source_file, clip["start"], clip["end"], out_file)
+
+        print(f"[{idx}] Uploading '{clip['title']}' ...")
+        upload_to_youtube(youtube, out_file, clip, privacy="private")
+
+if __name__ == "__main__":
+    main()
+`;
+
+    // =========================================================================
+    // HELPERS: Time conversion, escaping, clipboard, toast
+    // =========================================================================
+    function mmssToSeconds(str) {
+      if (!str || typeof str !== 'string') return 0;
+      const parts = str.trim().split(':').map(Number);
+      if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+        return parts[0] * 60 + parts[1];
+      }
+      if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+        return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      }
+      return 0;
+    }
+
+    function secondsToMmss(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text || '';
+      return div.innerHTML;
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+      toastMessage.textContent = message;
+      toast.classList.remove('hidden', 'toast-enter');
+      void toast.offsetWidth; // reflow
+      toast.classList.add('toast-enter');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function copyText(text, successMsg = 'Copied to clipboard') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Copy failed — please copy manually');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    function buildFfmpegCmd(clip, index) {
+      const fileInput = clip.sourceUrl && clip.sourceUrl.startsWith('http') ? 'source.mp4' : (clip.sourceUrl || 'input.mp4');
+      const outName = `short_${String(index + 1).padStart(2, '0')}.mp4`;
+      return `ffmpeg -y -ss ${clip.start} -to ${clip.end} -i "${fileInput}" -vf "crop=ih*9/16:ih,scale=1080:1920" -c:v libx264 -preset fast -c:a aac "${outName}"`;
+    }
+
+    function buildYoutubePayload(clip) {
+      return {
+        sourceUrl: clip.sourceUrl || '',
+        start: clip.start,
+        end: clip.end,
+        durationSeconds: Math.max(0, mmssToSeconds(clip.end) - mmssToSeconds(clip.start)),
+        snippet: {
+          title: (clip.title || '').slice(0, 100),
+          description: clip.description || '',
+          tags: (clip.tags || '').split(',').map(t => t.trim()).filter(Boolean),
+          categoryId: '22',
+        },
+        status: {
+          privacyStatus: 'private',
+          selfDeclaredMadeForKids: false,
+        },
+      };
+    }
+
+    // =========================================================================
+    // PERSISTENCE (LocalStorage)
+    // =========================================================================
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CLIPS, JSON.stringify(state.clips));
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings));
+      } catch (e) {
+        console.warn('Could not save to localStorage:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const savedClips = localStorage.getItem(STORAGE_KEY_CLIPS);
+        if (savedClips) {
+          state.clips = JSON.parse(savedClips);
+        } else {
+          // Seed with 2 realistic starter clips so the team sees the workflow immediately
+          state.clips = [
+            {
+              id: 'demo-1',
+              sourceUrl: 'https://www.youtube.com/watch?v=example123',
+              start: '00:15',
+              end: '02:20',
+              title: 'Why 90% of Creators Quit Right Before Going Viral 🔥',
+              description: 'Most people quit too early when growth feels slow. Watch this 2-minute breakdown of what actually moves the algorithm in 2026.\n\n#Shorts #YouTubeGrowth #ContentCreator',
+              tags: 'youtube shorts, creator tips, viral growth, algorithm, storytelling',
+              status: 'pending',
+            },
+            {
+              id: 'demo-2',
+              sourceUrl: 'https://www.youtube.com/watch?v=example123',
+              start: '04:10',
+              end: '06:15',
+              title: 'The 3-Second Hook Formula That Doubles Retention',
+              description: 'Your first 3 seconds decide everything. Here is the exact pacing structure our team uses on every vertical Short.\n\n#Shorts #EditingTips #ViralHooks',
+              tags: 'video editing, hook formula, retention, shorts strategy, filmmaking',
+              status: 'approved',
+            },
+          ];
+        }
+
+        const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (savedSettings) {
+          state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+        }
+      } catch (e) {
+        console.warn('Could not load from localStorage:', e);
+      }
+      updateApiModeBadge();
+    }
+
+    function updateApiModeBadge() {
+      const badge = document.getElementById('apiModeBadge');
+      if (state.settings.apiKey && state.settings.apiKey.trim().length > 10) {
+        badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Gemini API Connected`;
+      } else {
+        badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-gold"></span>Demo Mode (Instant)`;
+      }
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function renderClips() {
+      const container = document.getElementById('clipsContainer');
+      const emptyState = document.getElementById('emptyState');
+      const queueCountBadge = document.getElementById('queueCountBadge');
+      const approvedCountText = document.getElementById('approvedCountText');
+
+      const filtered = state.clips.filter(clip => {
+        if (state.activeFilter === 'all') return true;
+        return clip.status === state.activeFilter;
+      });
+
+      queueCountBadge.textContent = state.clips.length;
+      const readyCount = state.clips.filter(c => c.status === 'approved' || c.status === 'published').length;
+      approvedCountText.textContent = readyCount;
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      container.innerHTML = filtered.map((clip, i) => {
+        const globalIndex = state.clips.findIndex(c => c.id === clip.id);
+        const duration = Math.max(0, mmssToSeconds(clip.end) - mmssToSeconds(clip.start));
+
+        const statusStyles = {
+          pending: 'border-amber-400/30 bg-amber-400/10 text-amber-300',
+          approved: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300',
+          published: 'border-gold/40 bg-gold/15 text-gold',
+        };
+        const statusLabel = {
+          pending: 'Pending',
+          approved: 'Approved',
+          published: 'Published',
+        };
+
+        return `
+          <article data-id="${clip.id}" class="clip-card rounded-2xl border border-white/10 bg-card p-4 shadow-lg transition hover:border-white/20 sm:p-5">
+            <!-- Card Top Row -->
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="flex h-7 items-center rounded-lg bg-gold/15 px-2.5 text-xs font-bold text-gold">
+                  Clip #${globalIndex + 1}
+                </span>
+                <span class="rounded-lg border border-white/10 bg-obsidian px-2.5 py-1 text-[11px] font-medium text-muted">
+                  ${escapeHtml(clip.start)} – ${escapeHtml(clip.end)} • <strong class="text-crisp">${duration}s</strong> • 9:16 Vertical
+                </span>
+              </div>
+              <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusStyles[clip.status] || statusStyles.pending}">
+                ${statusLabel[clip.status] || 'Pending'}
+              </span>
+            </div>
+
+            <!-- Editable Timestamps -->
+            <div class="mb-3 grid grid-cols-2 gap-3 sm:max-w-xs">
+              <div>
+                <label class="mb-1 block text-[11px] font-medium text-muted">Start (MM:SS)</label>
+                <input
+                  type="text"
+                  data-field="start"
+                  value="${escapeHtml(clip.start)}"
+                  class="clip-input w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs font-mono text-crisp outline-none focus:border-gold/60"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] font-medium text-muted">End (MM:SS)</label>
+                <input
+                  type="text"
+                  data-field="end"
+                  value="${escapeHtml(clip.end)}"
+                  class="clip-input w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs font-mono text-crisp outline-none focus:border-gold/60"
+                />
+              </div>
+            </div>
+
+            <!-- Editable Title -->
+            <div class="mb-3">
+              <label class="mb-1 block text-[11px] font-medium text-muted">YouTube Title</label>
+              <input
+                type="text"
+                data-field="title"
+                value="${escapeHtml(clip.title)}"
+                maxlength="100"
+                class="clip-input w-full rounded-xl border border-white/10 bg-obsidian px-3.5 py-2.5 text-sm font-medium text-crisp outline-none focus:border-gold/60"
+              />
+            </div>
+
+            <!-- Editable Description -->
+            <div class="mb-3">
+              <label class="mb-1 block text-[11px] font-medium text-muted">Description</label>
+              <textarea
+                rows="3"
+                data-field="description"
+                class="clip-input w-full resize-y rounded-xl border border-white/10 bg-obsidian px-3.5 py-2.5 text-xs leading-relaxed text-crisp outline-none focus:border-gold/60"
+              >${escapeHtml(clip.description)}</textarea>
+            </div>
+
+            <!-- Editable Tags -->
+            <div class="mb-4">
+              <label class="mb-1 block text-[11px] font-medium text-muted">Tags (comma separated)</label>
+              <input
+                type="text"
+                data-field="tags"
+                value="${escapeHtml(clip.tags)}"
+                class="clip-input w-full rounded-xl border border-white/10 bg-obsidian px-3.5 py-2 text-xs text-crisp outline-none focus:border-gold/60"
+              />
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3.5">
+              <button
+                type="button"
+                data-action="publish"
+                class="flex-1 rounded-xl bg-gradient-to-r from-gold to-goldLight px-4 py-2.5 text-xs font-bold text-obsidian shadow-md shadow-gold/10 transition hover:brightness-105 active:scale-[0.98] sm:flex-none"
+              >
+                ${clip.status === 'published' ? 'Re-Copy Publish JSON' : 'OK & Publish'}
+              </button>
+
+              <button
+                type="button"
+                data-action="copy-ffmpeg"
+                class="rounded-xl border border-white/10 bg-obsidian px-3 py-2.5 text-xs font-medium text-crisp transition hover:border-gold/40 hover:text-gold active:scale-95"
+              >
+                Copy FFmpeg Cmd
+              </button>
+
+              <button
+                type="button"
+                data-action="copy-meta"
+                class="rounded-xl border border-white/10 bg-obsidian px-3 py-2.5 text-xs font-medium text-crisp transition hover:border-gold/40 hover:text-gold active:scale-95"
+              >
+                Copy Metadata
+              </button>
+
+              <button
+                type="button"
+                data-action="delete"
+                class="ml-auto rounded-xl border border-white/10 bg-obsidian px-3 py-2.5 text-xs font-medium text-muted transition hover:border-red-500/40 hover:text-red-400 active:scale-95"
+                title="Delete Clip"
+              >
+                Delete
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // ANALYZE & FIND CLIPS (Gemini API or Instant Demo Fallback)
+    // =========================================================================
+    function generateDemoClips(sourceLabel, preset) {
+      let minDur = 90, maxDur = 150;
+      if (preset === '60') { minDur = 55; maxDur = 60; }
+      else if (preset === '90-120') { minDur = 90; maxDur = 120; }
+      else if (preset === '120-150') { minDur = 120; maxDur = 150; }
+      else if (preset === '150-180') { minDur = 150; maxDur = 178; }
+
+      const d1 = Math.floor((minDur + maxDur) / 2);
+      const d2 = maxDur - 5;
+      const start1 = 15;
+      const start2 = 240;
+
+      const nowId = Date.now();
+      return [
+        {
+          id: `clip-${nowId}-1`,
+          sourceUrl: sourceLabel,
+          start: secondsToMmss(start1),
+          end: secondsToMmss(start1 + d1),
+          title: 'The Unexpected Secret Behind Consistent Growth 🚀',
+          description: `Key highlight extracted from source video.\n\nWatch until the end for the full takeaway!\n\n#Shorts #ViralClips #YouTubeShorts`,
+          tags: 'youtube shorts, viral clips, growth strategy, highlights, creator',
+          status: 'pending',
+        },
+        {
+          id: `clip-${nowId}-2`,
+          sourceUrl: sourceLabel,
+          start: secondsToMmss(start2),
+          end: secondsToMmss(start2 + d2),
+          title: 'Everyone Misses This Step — Here Is Why It Matters',
+          description: `High-retention segment ready for vertical 9:16 framing.\n\nSave this clip for later and share it with your team.\n\n#Shorts #Trending #Tips`,
+          tags: 'shorts, tips, storytelling, viral moment, podcast clip',
+          status: 'pending',
+        },
+      ];
+    }
+
+    async function callGeminiForClips(sourceLabel, preset) {
+      const prompt = `You are a YouTube Shorts strategist.
+For this video source: "${sourceLabel}", propose 2 high-retention vertical YouTube Shorts clips.
+Target clip duration range: ${preset} seconds each.
+Return ONLY a valid JSON array (no markdown fences) where each object has:
+- "start": "MM:SS"
+- "end": "MM:SS"
+- "title": catchy YouTube title under 90 characters
+- "description": engaging 2-sentence SEO description with #Shorts
+- "tags": comma-separated tags string`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${state.settings.model}:generateContent?key=${encodeURIComponent(state.settings.apiKey.trim())}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Gemini API HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+      const parsed = JSON.parse(rawText);
+      const nowId = Date.now();
+
+      return parsed.map((item, idx) => ({
+        id: `clip-${nowId}-${idx}`,
+        sourceUrl: sourceLabel,
+        start: item.start || '00:15',
+        end: item.end || '02:15',
+        title: item.title || `Viral Short #${idx + 1}`,
+        description: item.description || '#Shorts',
+        tags: Array.isArray(item.tags) ? item.tags.join(', ') : (item.tags || 'shorts, viral'),
+        status: 'pending',
+      }));
+    }
+
+    async function handleAnalyze() {
+      const urlVal = document.getElementById('videoUrlInput').value.trim();
+      const sourceLabel = state.inputMode === 'link'
+        ? (urlVal || 'https://www.youtube.com/watch?v=demo_video')
+        : (state.selectedFileName || 'uploaded_video.mp4');
+      const preset = document.getElementById('durationPreset').value;
+
+      const btn = document.getElementById('analyzeBtn');
+      const icon = document.getElementById('analyzeIcon');
+      const spinner = document.getElementById('analyzeSpinner');
+      const btnText = document.getElementById('analyzeBtnText');
+
+      btn.disabled = true;
+      icon.classList.add('hidden');
+      spinner.classList.remove('hidden');
+      btnText.textContent = 'Analyzing...';
+
+      try {
+        let newClips = [];
+        if (state.settings.apiKey && state.settings.apiKey.trim().length > 10) {
+          newClips = await callGeminiForClips(sourceLabel, preset);
+          showToast(`Gemini generated ${newClips.length} clips`);
+        } else {
+          await new Promise(r => setTimeout(r, 650));
+          newClips = generateDemoClips(sourceLabel, preset);
+          showToast(`Demo generated ${newClips.length} clips (90–150s ready)`);
+        }
+
+        state.clips = [...newClips, ...state.clips];
+        state.activeFilter = 'all';
+        updateFilterTabsUI();
+        saveState();
+        renderClips();
+      } catch (err) {
+        console.error(err);
+        showToast('API error — loaded demo clips instead');
+        const fallback = generateDemoClips(sourceLabel, preset);
+        state.clips = [...fallback, ...state.clips];
+        saveState();
+        renderClips();
+      } finally {
+        btn.disabled = false;
+        icon.classList.remove('hidden');
+        spinner.classList.add('hidden');
+        btnText.textContent = 'Analyze & Find Clips';
+      }
+    }
+
+    function updateFilterTabsUI() {
+      document.querySelectorAll('.filter-tab').forEach(tab => {
+        const isActive = tab.dataset.filter === state.activeFilter;
+        if (isActive) {
+          tab.className = 'filter-tab whitespace-nowrap rounded-xl border border-gold/50 bg-gold/15 px-3.5 py-1.5 text-xs font-semibold text-gold transition';
+        } else {
+          tab.className = 'filter-tab whitespace-nowrap rounded-xl border border-white/10 bg-card px-3.5 py-1.5 text-xs font-medium text-muted transition hover:text-crisp';
+        }
+      });
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderClips();
+
+      // Populate Worker Script Modal
+      document.getElementById('workerScriptCode').textContent = PYTHON_WORKER_TEMPLATE;
+
+      // Toggle Link / File Input
+      const modeLinkBtn = document.getElementById('modeLinkBtn');
+      const modeFileBtn = document.getElementById('modeFileBtn');
+      const linkInputBox = document.getElementById('linkInputBox');
+      const fileInputBox = document.getElementById('fileInputBox');
+
+      modeLinkBtn.addEventListener('click', () => {
+        state.inputMode = 'link';
+        linkInputBox.classList.remove('hidden');
+        fileInputBox.classList.add('hidden');
+        modeLinkBtn.className = 'flex items-center justify-center gap-2 rounded-lg bg-card px-3 py-2 text-xs font-semibold text-gold shadow-sm transition sm:text-sm';
+        modeFileBtn.className = 'flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted transition hover:text-crisp sm:text-sm';
+      });
+
+      modeFileBtn.addEventListener('click', () => {
+        state.inputMode = 'file';
+        fileInputBox.classList.remove('hidden');
+        linkInputBox.classList.add('hidden');
+        modeFileBtn.className = 'flex items-center justify-center gap-2 rounded-lg bg-card px-3 py-2 text-xs font-semibold text-gold shadow-sm transition sm:text-sm';
+        modeLinkBtn.className = 'flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted transition hover:text-crisp sm:text-sm';
+      });
+
+      // Quick Paste Button
+      document.getElementById('pasteUrlBtn').addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            document.getElementById('videoUrlInput').value = text.trim();
+            showToast('URL pasted');
+          }
+        } catch {
+          showToast('Tap input and paste manually');
+        }
+      });
+
+      // File Input Change
+      document.getElementById('videoFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) {
+          state.selectedFileName = file.name;
+          document.getElementById('fileLabelText').textContent = `Selected: ${file.name}`;
+          showToast('Video file ready');
+        }
+      });
+
+      // Analyze Button
+      document.getElementById('analyzeBtn').addEventListener('click', handleAnalyze);
+
+      // Filter Tabs
+      document.querySelectorAll('.filter-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          state.activeFilter = tab.dataset.filter;
+          updateFilterTabsUI();
+          renderClips();
+        });
+      });
+
+      // Delegated Clip Card Inputs (Auto-save)
+      const clipsContainer = document.getElementById('clipsContainer');
+      clipsContainer.addEventListener('change', (e) => {
+        const card = e.target.closest('.clip-card');
+        if (!card) return;
+        const id = card.dataset.id;
+        const field = e.target.dataset.field;
+        if (!field) return;
+
+        const clip = state.clips.find(c => c.id === id);
+        if (!clip) return;
+        clip[field] = e.target.value;
+        saveState();
+        if (field === 'start' || field === 'end') {
+          renderClips();
+        }
+        showToast('Changes saved');
+      });
+
+      // Delegated Clip Card Buttons
+      clipsContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const card = btn.closest('.clip-card');
+        const id = card.dataset.id;
+        const index = state.clips.findIndex(c => c.id === id);
+        if (index === -1) return;
+        const clip = state.clips[index];
+        const action = btn.dataset.action;
+
+        if (action === 'publish') {
+          clip.status = 'published';
+          saveState();
+          renderClips();
+          const payload = JSON.stringify(buildYoutubePayload(clip), null, 2);
+          copyText(payload, 'Approved & Published! YouTube JSON copied');
+        } else if (action === 'copy-ffmpeg') {
+          copyText(buildFfmpegCmd(clip, index), 'FFmpeg command copied');
+        } else if (action === 'copy-meta') {
+          const meta = `TITLE:\n${clip.title}\n\nDESCRIPTION:\n${clip.description}\n\nTAGS:\n${clip.tags}`;
+          copyText(meta, 'Title, description & tags copied');
+        } else if (action === 'delete') {
+          state.clips.splice(index, 1);
+          saveState();
+          renderClips();
+          showToast('Clip deleted');
+        }
+      });
+
+      // Bulk Copy Approved JSON
+      document.getElementById('copyApprovedJsonBtn').addEventListener('click', () => {
+        const ready = state.clips.filter(c => c.status === 'approved' || c.status === 'published');
+        if (ready.length === 0) {
+          showToast('No approved clips yet');
+          return;
+        }
+        copyText(JSON.stringify(ready, null, 2), `Copied ${ready.length} clip(s) JSON for Colab`);
+      });
+
+      // Clear All Clips
+      document.getElementById('clearAllClipsBtn').addEventListener('click', () => {
+        if (state.clips.length === 0) return;
+        state.clips = [];
+        saveState();
+        renderClips();
+        showToast('Queue cleared');
+      });
+
+      // Settings Modal
+      const settingsModal = document.getElementById('settingsModal');
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        document.getElementById('geminiApiKeyInput').value = state.settings.apiKey || '';
+        document.getElementById('geminiModelInput').value = state.settings.model || 'gemini-2.5-flash';
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      });
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        state.settings.apiKey = document.getElementById('geminiApiKeyInput').value.trim();
+        state.settings.model = document.getElementById('geminiModelInput').value;
+        saveState();
+        updateApiModeBadge();
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+        showToast('Settings saved');
+      });
+      document.getElementById('clearApiKeyBtn').addEventListener('click', () => {
+        document.getElementById('geminiApiKeyInput').value = '';
+        state.settings.apiKey = '';
+        saveState();
+        updateApiModeBadge();
+        showToast('API key cleared — Demo Mode active');
+      });
+      document.getElementById('copyQuickFfmpegBtn').addEventListener('click', () => {
+        copyText('ffmpeg -ss 00:15 -to 02:20 -i input.mp4 -vf "crop=ih*9/16:ih" -c:v libx264 -preset fast -c:a aac short_01.mp4', 'FFmpeg template copied');
+      });
+
+      // Worker Script Modal
+      const workerModal = document.getElementById('workerModal');
+      document.getElementById('openWorkerBtn').addEventListener('click', () => {
+        workerModal.classList.remove('hidden');
+        workerModal.classList.add('flex');
+      });
+      document.getElementById('closeWorkerBtn').addEventListener('click', () => {
+        workerModal.classList.add('hidden');
+        workerModal.classList.remove('flex');
+      });
+      document.getElementById('copyWorkerScriptBtn').addEventListener('click', () => {
+        copyText(PYTHON_WORKER_TEMPLATE, 'Colab Python script copied');
+      });
+
+      // Close modals on backdrop click
+      [settingsModal, workerModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
