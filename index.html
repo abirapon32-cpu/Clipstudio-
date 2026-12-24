@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClipStudio — Multi-Channel Shorts Clipper</title>
+  <title>ClipStudio v4 — Multi-Workspace AI Shorts Clipper</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -12,61 +12,184 @@
     .bg-gold { background: #C9A24D; color: #111111; }
     .border-gold { border-color: #C9A24D; }
     .card { background: #1a1a1a; border: 1px solid #2b2b2b; }
+    video { background: #000; border-radius: 0.75rem; }
   </style>
 </head>
-<body class="min-h-screen p-4 max-w-2xl mx-auto">
-  <header class="flex items-center justify-between mb-6 pb-4 border-b border-neutral-800">
+<body class="min-h-screen p-4 max-w-3xl mx-auto pb-16">
+  <!-- Header & Workspace Bar -->
+  <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 pb-4 border-b border-neutral-800">
     <div>
-      <h1 class="text-xl font-bold tracking-tight"><span class="gold">Clip</span>Studio</h1>
-      <p class="text-xs text-neutral-400">Multi-Channel YouTube Shorts Clipper (90–150s)</p>
+      <h1 class="text-xl font-bold tracking-tight"><span class="gold">Clip</span>Studio <span class="text-xs font-normal text-neutral-400">v4</span></h1>
+      <p class="text-xs text-neutral-400">Individual Workspaces • Live Clip Preview • Gemini AI • YouTube Multi-Channel</p>
     </div>
-    <button onclick="connectYouTubeChannel()" class="bg-gold font-semibold text-xs px-3 py-2 rounded-lg hover:opacity-90">
-      + Connect YouTube Channel
-    </button>
+    <div class="flex items-center gap-2">
+      <select id="workspaceSelect" onchange="switchWorkspace(this.value)"
+        class="bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-gold"></select>
+      <button type="button" onclick="createWorkspace()" class="border border-neutral-700 hover:border-gold text-xs px-2.5 py-2 rounded-lg">
+        + New Workspace
+      </button>
+    </div>
   </header>
 
-  <!-- Connected Channels -->
+  <!-- Active Workspace Panel -->
   <section class="card rounded-xl p-4 mb-5">
-    <div class="flex items-center justify-between mb-2">
-      <h2 class="text-sm font-semibold gold">Connected Channels</h2>
-      <span id="channelCount" class="text-xs text-neutral-400">0 connected</span>
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h2 class="text-sm font-semibold gold">Connected YouTube Channels (<span id="wsNameLabel"></span>)</h2>
+        <p class="text-[11px] text-neutral-400">Each workspace keeps its own channels, Gemini API key, and clip queue separate.</p>
+      </div>
+      <button type="button" onclick="connectYouTubeChannel()" class="bg-gold font-semibold text-xs px-3 py-2 rounded-lg hover:opacity-90">
+        + Connect Channel
+      </button>
     </div>
-    <div id="channelsList" class="text-xs text-neutral-400">
-      No channel connected yet. Tap <strong>+ Connect YouTube Channel</strong> to sign in with Google.
-    </div>
+    <div id="channelsList" class="text-xs text-neutral-400"></div>
   </section>
 
-  <!-- Input Section -->
-  <section class="card rounded-xl p-4 mb-5">
-    <h2 class="text-sm font-semibold gold mb-3">1. Video Source</h2>
-    <input id="videoUrl" type="url" placeholder="Paste YouTube / video link..."
-      class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:border-gold" />
-    <div class="flex items-center gap-2 mb-3">
-      <input id="videoFile" type="file" accept="video/*" class="text-xs text-neutral-400 w-full" />
+  <!-- AI & Video Source -->
+  <section class="card rounded-xl p-4 mb-5 space-y-3">
+    <h2 class="text-sm font-semibold gold">1. Video Source &amp; AI Settings</h2>
+    <input id="videoUrl" type="url" placeholder="Paste YouTube / video link (for Colab URL cutting)..."
+      class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gold" />
+
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+      <input id="videoFile" type="file" accept="video/*" onchange="handleFileSelect(this)"
+        class="text-xs text-neutral-400 w-full file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-neutral-800 file:text-white hover:file:bg-neutral-700" />
+      <span id="fileInfo" class="text-[11px] text-neutral-400 whitespace-nowrap"></span>
     </div>
-    <div class="grid grid-cols-2 gap-2 mb-3">
-      <input id="geminiKey" type="password" placeholder="Optional Gemini API key"
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <input id="geminiKey" type="password" onchange="saveWorkspaceSettings()"
+        placeholder="Gemini API Key (from aistudio.google.com)"
         class="bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-gold" />
-      <button onclick="generateClips()" class="bg-gold font-semibold text-xs py-2 rounded-lg hover:opacity-90">
-        Find 90–150s Clips
+      <select id="geminiModel" onchange="saveWorkspaceSettings()"
+        class="bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-gold">
+        <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended)</option>
+        <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+      </select>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button type="button" onclick="generateClipsWithAI()" id="genBtn" class="bg-gold font-semibold text-xs px-4 py-2 rounded-lg hover:opacity-90 flex-1 sm:flex-none">
+        Analyze &amp; Find 90–150s Clips
+      </button>
+      <button type="button" onclick="downloadColabHelper()" class="border border-neutral-700 hover:border-gold text-xs px-3 py-2 rounded-lg">
+        Download Colab Cutter + Uploader (.py)
       </button>
     </div>
     <p id="statusMsg" class="text-xs text-neutral-400"></p>
   </section>
 
+  <!-- Live Clip Preview Player -->
+  <section id="previewSection" class="card rounded-xl p-4 mb-5 hidden">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="text-sm font-semibold gold">Clip Preview Player</h2>
+      <span id="previewBadge" class="text-[11px] text-neutral-400"></span>
+    </div>
+    <video id="previewVideo" controls playsinline class="w-full max-h-80"></video>
+    <p id="previewHint" class="text-[11px] text-neutral-400 mt-2"></p>
+  </section>
+
   <!-- Clips Queue -->
   <section>
-    <h2 class="text-sm font-semibold gold mb-3">2. Review &amp; Publish Queue</h2>
-    <div id="clipsContainer" class="space-y-3"></div>
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-semibold gold">2. Review &amp; Publish Queue</h2>
+      <button type="button" onclick="exportQueueJSON()" class="text-xs text-neutral-400 hover:text-white underline">Export Queue JSON</button>
+    </div>
+    <div id="clipsContainer" class="space-y-4"></div>
   </section>
 
   <script>
     const CLIENT_ID = "604760528812-ttivmkqc3n75f6ijvcvh1pn50bbjk2o3.apps.googleusercontent.com";
     const SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
 
-    let connectedChannels = []; // { id, title, accessToken, expiresAt }
-    let clips = JSON.parse(localStorage.getItem("clipstudio_clips") || "[]");
+    let state = {
+      activeWorkspaceId: "ws-default",
+      workspaces: [
+        { id: "ws-default", name: "Main Workspace", geminiKey: "", geminiModel: "gemini-2.5-flash", channels: [], clips: [] }
+      ]
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem("clipstudio_v4_state") || localStorage.getItem("clipstudio_v3_state") || "null");
+      if (saved && Array.isArray(saved.workspaces) && saved.workspaces.length > 0) {
+        state = saved;
+      }
+    } catch (e) {
+      console.warn("Could not read saved state, using defaults.");
+    }
+
     let tokenClient = null;
+    let selectedFileObjectUrl = null;
+    let previewStopTimer = null;
+
+    function getActiveWS() {
+      let ws = state.workspaces.find(w => w.id === state.activeWorkspaceId);
+      if (!ws) {
+        ws = state.workspaces[0];
+        state.activeWorkspaceId = ws.id;
+      }
+      if (!Array.isArray(ws.channels)) ws.channels = [];
+      if (!Array.isArray(ws.clips)) ws.clips = [];
+      return ws;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem("clipstudio_v4_state", JSON.stringify(state));
+      } catch (e) {
+        console.warn("Could not save state:", e);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function renderWorkspaceBar() {
+      const select = document.getElementById("workspaceSelect");
+      select.innerHTML = state.workspaces.map(w =>
+        `<option value="${escapeHtml(w.id)}" ${w.id === state.activeWorkspaceId ? "selected" : ""}>${escapeHtml(w.name)}</option>`
+      ).join("");
+      const ws = getActiveWS();
+      document.getElementById("wsNameLabel").textContent = ws.name;
+      document.getElementById("geminiKey").value = ws.geminiKey || "";
+      document.getElementById("geminiModel").value = ws.geminiModel || "gemini-2.5-flash";
+    }
+
+    function switchWorkspace(wsId) {
+      state.activeWorkspaceId = wsId;
+      saveState();
+      renderAll();
+    }
+
+    function createWorkspace() {
+      const name = prompt("Enter workspace name (e.g. Member Name or Brand):");
+      if (!name || !name.trim()) return;
+      const newWs = {
+        id: "ws-" + Date.now(),
+        name: name.trim(),
+        geminiKey: "",
+        geminiModel: "gemini-2.5-flash",
+        channels: [],
+        clips: []
+      };
+      state.workspaces.push(newWs);
+      state.activeWorkspaceId = newWs.id;
+      saveState();
+      renderAll();
+    }
+
+    function saveWorkspaceSettings() {
+      const ws = getActiveWS();
+      ws.geminiKey = document.getElementById("geminiKey").value.trim();
+      ws.geminiModel = document.getElementById("geminiModel").value;
+      saveState();
+    }
 
     function initOAuth() {
       if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
@@ -95,172 +218,302 @@
     }
 
     async function fetchAndSaveChannel(accessToken, expiresAt) {
-      const res = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
-        headers: { Authorization: "Bearer " + accessToken }
-      });
-      const data = await res.json();
-      if (!data.items || data.items.length === 0) {
-        alert("No YouTube channel found on this Google account.");
-        return;
+      try {
+        const res = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
+          headers: { Authorization: "Bearer " + accessToken }
+        });
+        const data = await res.json();
+        if (!data.items || data.items.length === 0) {
+          alert("No YouTube channel found on this Google account. Create a channel in YouTube first, then reconnect.");
+          return;
+        }
+        const ch = data.items[0];
+        const ws = getActiveWS();
+        const existing = ws.channels.findIndex(c => c.id === ch.id);
+        const entry = { id: ch.id, title: ch.snippet.title, accessToken, expiresAt };
+        if (existing >= 0) ws.channels[existing] = entry;
+        else ws.channels.push(entry);
+        saveState();
+        renderChannels();
+        renderClips();
+      } catch (err) {
+        alert("Could not fetch channel info: " + err.message);
       }
-      const ch = data.items[0];
-      const existing = connectedChannels.findIndex(c => c.id === ch.id);
-      const entry = { id: ch.id, title: ch.snippet.title, accessToken, expiresAt };
-      if (existing >= 0) connectedChannels[existing] = entry;
-      else connectedChannels.push(entry);
-      renderChannels();
-      renderClips();
     }
 
     function removeChannel(id) {
-      connectedChannels = connectedChannels.filter(c => c.id !== id);
+      const ws = getActiveWS();
+      ws.channels = ws.channels.filter(c => c.id !== id);
+      saveState();
       renderChannels();
       renderClips();
     }
 
     function renderChannels() {
+      const ws = getActiveWS();
       const list = document.getElementById("channelsList");
-      document.getElementById("channelCount").textContent = connectedChannels.length + " connected";
-      if (connectedChannels.length === 0) {
-        list.innerHTML = 'No channel connected yet. Tap <strong>+ Connect YouTube Channel</strong> to sign in with Google.';
+      if (ws.channels.length === 0) {
+        list.innerHTML = 'No channel connected in this workspace yet. Tap <strong>+ Connect Channel</strong> to sign in.';
         return;
       }
-      list.innerHTML = connectedChannels.map(ch => `
+      list.innerHTML = ws.channels.map(ch => `
         <div class="flex items-center justify-between bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 mt-2">
-          <span class="text-white font-medium">${ch.title}</span>
-          <button onclick="removeChannel('${ch.id}')" class="text-red-400 hover:underline text-xs">Disconnect</button>
+          <div>
+            <span class="text-white font-medium">${escapeHtml(ch.title)}</span>
+            <span class="ml-2 text-[10px] text-neutral-500">${escapeHtml(ch.id)}</span>
+          </div>
+          <button type="button" onclick="removeChannel('${escapeHtml(ch.id)}')" class="text-red-400 hover:underline text-xs">Disconnect</button>
         </div>
       `).join("");
     }
 
-    function generateClips() {
-      const url = document.getElementById("videoUrl").value.trim();
-      const file = document.getElementById("videoFile").files[0];
-      const status = document.getElementById("statusMsg");
-      if (!url && !file) {
-        status.textContent = "Paste a video link or choose a video file first.";
+    function handleFileSelect(input) {
+      const file = input.files[0];
+      const info = document.getElementById("fileInfo");
+      if (!file) {
+        info.textContent = "";
         return;
       }
-      const label = file ? file.name : url;
-      const newClips = [
-        {
-          id: Date.now() + 1,
-          source: label,
-          start: 15,
-          end: 120,
-          title: "Unbelievable Moment You Missed! #shorts",
-          description: "Full breakdown clip generated by ClipStudio.\n#shorts #viral",
-          tags: "shorts,viral,clip",
-          privacy: "private",
-          channelId: connectedChannels[0]?.id || ""
-        },
-        {
-          id: Date.now() + 2,
-          source: label,
-          start: 180,
-          end: 300,
-          title: "Here Is What Actually Happened #shorts",
-          description: "Highlight clip (120s) ready for upload.\n#shorts #trending",
-          tags: "shorts,highlights,trending",
-          privacy: "private",
-          channelId: connectedChannels[0]?.id || ""
+      if (selectedFileObjectUrl) URL.revokeObjectURL(selectedFileObjectUrl);
+      selectedFileObjectUrl = URL.createObjectURL(file);
+      const video = document.getElementById("previewVideo");
+      video.src = selectedFileObjectUrl;
+      document.getElementById("previewSection").classList.remove("hidden");
+      document.getElementById("previewBadge").textContent = file.name;
+      document.getElementById("previewHint").textContent = "Tap 'Preview Clip' on any card below to play that exact start-end range.";
+      info.textContent = `${(file.size / (1024 * 1024)).toFixed(1)} MB ready`;
+    }
+
+    function previewClip(id) {
+      const ws = getActiveWS();
+      const c = ws.clips.find(x => x.id === id);
+      if (!c) return;
+      const video = document.getElementById("previewVideo");
+      if (!selectedFileObjectUrl) {
+        alert("Select a local video file above to preview clips directly in your browser.");
+        return;
+      }
+      document.getElementById("previewSection").classList.remove("hidden");
+      if (previewStopTimer) clearInterval(previewStopTimer);
+      video.currentTime = Number(c.start || 0);
+      video.play().catch(() => {});
+      document.getElementById("previewBadge").textContent = `Previewing: ${c.start}s - ${c.end}s`;
+      previewStopTimer = setInterval(() => {
+        if (video.currentTime >= Number(c.end || 0)) {
+          video.pause();
+          clearInterval(previewStopTimer);
         }
-      ];
-      clips = [...newClips, ...clips];
-      localStorage.setItem("clipstudio_clips", JSON.stringify(clips));
-      status.textContent = "Added 2 editable 90–150s clip drafts below.";
+      }, 250);
+      document.getElementById("previewSection").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    async function generateClipsWithAI() {
+      const ws = getActiveWS();
+      const url = document.getElementById("videoUrl").value.trim();
+      const file = document.getElementById("videoFile").files[0];
+      const key = document.getElementById("geminiKey").value.trim();
+      const model = document.getElementById("geminiModel").value;
+      const status = document.getElementById("statusMsg");
+      const btn = document.getElementById("genBtn");
+
+      if (!url && !file) {
+        status.textContent = "Paste a video link or choose a local video file first.";
+        return;
+      }
+
+      const sourceLabel = file ? file.name : url;
+      if (!key) {
+        status.textContent = "No Gemini API key entered — added 2 editable 90-150s sample drafts. Add a Gemini key for live AI SEO & timestamps.";
+        addClips([
+          {
+            id: Date.now() + 1, source: sourceLabel, start: 10, end: 115,
+            title: "Biggest Highlight You Missed! #shorts",
+            description: "Clip generated in ClipStudio.
+#shorts #viral",
+            tags: "shorts,viral,clip", privacy: "private", channelId: ws.channels[0]?.id || ""
+          },
+          {
+            id: Date.now() + 2, source: sourceLabel, start: 130, end: 250,
+            title: "Wait For What Happens Next #shorts",
+            description: "Vertical 9:16 highlight clip (120s).
+#shorts #trending",
+            tags: "shorts,trending,highlights", privacy: "private", channelId: ws.channels[0]?.id || ""
+          }
+        ]);
+        return;
+      }
+
+      btn.disabled = true;
+      status.textContent = "Calling Gemini AI (" + model + ")...";
+      try {
+        const prompt = `You are a viral YouTube Shorts producer. Given this video source ("${sourceLabel}"), propose 2 engaging vertical YouTube Shorts clips between 90 and 150 seconds each. Return ONLY a valid JSON array (no markdown) in this exact format: [{"start":15,"end":120,"title":"... #shorts","description":"...","tags":"tag1,tag2,tag3"}]`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error(data?.error?.message || "Empty response from Gemini API");
+
+        const cleaned = rawText.replace(/```json|```/g, "").trim();
+        const parsed = JSON.parse(cleaned);
+        if (!Array.isArray(parsed)) throw new Error("AI did not return a JSON array.");
+
+        const newClips = parsed.map((item, idx) => ({
+          id: Date.now() + idx + 1,
+          source: sourceLabel,
+          start: Number(item.start ?? 0),
+          end: Number(item.end ?? 120),
+          title: String(item.title || "Highlight Clip #shorts"),
+          description: String(item.description || "#shorts"),
+          tags: Array.isArray(item.tags) ? item.tags.join(",") : String(item.tags || "shorts"),
+          privacy: "private",
+          channelId: ws.channels[0]?.id || ""
+        }));
+        addClips(newClips);
+        status.textContent = `Gemini AI created ${newClips.length} clip drafts for "${ws.name}".`;
+      } catch (err) {
+        status.textContent = "Gemini API error: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function addClips(newClips) {
+      const ws = getActiveWS();
+      ws.clips = [...newClips, ...ws.clips];
+      saveState();
       renderClips();
     }
 
     function updateClip(id, field, value) {
-      const c = clips.find(x => x.id === id);
+      const ws = getActiveWS();
+      const c = ws.clips.find(x => x.id === id);
       if (c) {
-        c[field] = value;
-        localStorage.setItem("clipstudio_clips", JSON.stringify(clips));
+        c[field] = (field === "start" || field === "end") ? Number(value) : value;
+        saveState();
+        if (field === "start" || field === "end") renderClips();
       }
     }
 
     function deleteClip(id) {
-      clips = clips.filter(x => x.id !== id);
-      localStorage.setItem("clipstudio_clips", JSON.stringify(clips));
+      const ws = getActiveWS();
+      ws.clips = ws.clips.filter(x => x.id !== id);
+      saveState();
       renderClips();
     }
 
-    async function publishClip(id) {
-      const c = clips.find(x => x.id === id);
-      const file = document.getElementById("videoFile").files[0];
+    function downloadJSON(filename, obj) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function exportQueueJSON() {
+      const ws = getActiveWS();
+      downloadJSON(`clipstudio_${ws.name.replace(/\s+/g, "_")}_queue.json`, {
+        workspace: ws.name,
+        clips: ws.clips.map(c => ({
+          ...c,
+          channelTitle: ws.channels.find(ch => ch.id === c.channelId)?.title || ""
+        }))
+      });
+    }
+
+    function downloadColabHelper() {
+      const py = `# Run this in Google Colab to cut 90-150s 9:16 vertical Shorts and upload via YouTube Data API v3
+# !pip install -q yt-dlp google-api-python-client google-auth-oauthlib
+import subprocess
+
+VIDEO_URL = ""  # paste link or leave blank if uploading input.mp4 manually
+CLIP_START = 15
+CLIP_END = 120
+
+if VIDEO_URL:
+    subprocess.run(["yt-dlp", "-f", "mp4", "-o", "input.mp4", VIDEO_URL], check=True)
+
+subprocess.run([
+    "ffmpeg", "-y", "-i", "input.mp4", "-ss", str(CLIP_START), "-to", str(CLIP_END),
+    "-vf", "crop=ih*9/16:ih,scale=1080:1920", "-c:a", "copy", "short_clip.mp4"
+], check=True)
+print("Ready: short_clip.mp4")
+`;
+      const blob = new Blob([py], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "clipstudio_colab_worker.py";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function preparePublish(id) {
+      const ws = getActiveWS();
+      const c = ws.clips.find(x => x.id === id);
       if (!c) return;
-      const ch = connectedChannels.find(x => x.id === c.channelId);
-      if (!ch) {
-        alert("Please connect and select a YouTube channel for this clip first.");
-        return;
-      }
-      if (!file) {
-        alert("To upload directly from the browser, select a local MP4 file in Video Source. (For URL cutting, run the FFmpeg command in Google Colab.)");
-        return;
-      }
-      try {
-        const meta = {
-          snippet: {
-            title: c.title,
-            description: c.description,
-            tags: c.tags.split(",").map(t => t.trim()).filter(Boolean)
-          },
-          status: { privacyStatus: c.privacy || "private" }
-        };
-        const initRes = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
-          method: "POST",
-          headers: {
-            Authorization: "Bearer " + ch.accessToken,
-            "Content-Type": "application/json; charset=UTF-8",
-            "X-Upload-Content-Length": String(file.size),
-            "X-Upload-Content-Type": file.type || "video/mp4"
-          },
-          body: JSON.stringify(meta)
-        });
-        const uploadUrl = initRes.headers.get("Location");
-        if (!uploadUrl) {
-          const errText = await initRes.text();
-          alert("Upload session failed: " + errText);
-          return;
-        }
-        const putRes = await fetch(uploadUrl, {
-          method: "PUT",
-          headers: { "Content-Type": file.type || "video/mp4" },
-          body: file
-        });
-        const result = await putRes.json();
-        if (result.id) {
-          alert("Published to " + ch.title + "! Video ID: " + result.id);
-        } else {
-          alert("Upload response: " + JSON.stringify(result));
-        }
-      } catch (e) {
-        alert("Upload error: " + e.message);
-      }
+      const ch = ws.channels.find(x => x.id === c.channelId);
+      const ffmpegCmd = `ffmpeg -y -i input.mp4 -ss ${c.start} -to ${c.end} -vf "crop=ih*9/16:ih,scale=1080:1920" -c:a copy clip_${c.id}.mp4`;
+      downloadJSON(`clip_${c.id}_metadata.json`, {
+        workspace: ws.name,
+        channelId: ch?.id || "",
+        channelTitle: ch?.title || "",
+        start: c.start,
+        end: c.end,
+        title: c.title,
+        description: c.description,
+        tags: String(c.tags || "").split(",").map(t => t.trim()).filter(Boolean),
+        privacy: c.privacy || "private",
+        ffmpegCommand: ffmpegCmd
+      });
+      alert("Downloaded clip metadata JSON! Run the Colab Cutter + Uploader script with this JSON to cut & upload reliably.");
     }
 
     function renderClips() {
+      const ws = getActiveWS();
       const container = document.getElementById("clipsContainer");
-      if (clips.length === 0) {
-        container.innerHTML = '<p class="text-xs text-neutral-500">No clips yet. Add a video source above and tap Find 90–150s Clips.</p>';
+      if (ws.clips.length === 0) {
+        container.innerHTML = '<p class="text-xs text-neutral-500">No clips in this workspace yet. Add a video source above and tap Analyze &amp; Find 90-150s Clips.</p>';
         return;
       }
-      container.innerHTML = clips.map(c => {
-        const options = connectedChannels.map(ch =>
-          `<option value="${ch.id}" ${c.channelId === ch.id ? "selected" : ""}>${ch.title}</option>`
+      container.innerHTML = ws.clips.map(c => {
+        const options = ws.channels.map(ch =>
+          `<option value="${escapeHtml(ch.id)}" ${c.channelId === ch.id ? "selected" : ""}>${escapeHtml(ch.title)}</option>`
         ).join("");
-        const ffmpegCmd = `ffmpeg -i input.mp4 -ss ${c.start} -to ${c.end} -vf "crop=ih*9/16:ih,scale=1080:1920" -c:a copy clip_${c.id}.mp4`;
+        const duration = Math.max(0, Number(c.end) - Number(c.start));
+        const ffmpegCmd = `ffmpeg -y -i input.mp4 -ss ${c.start} -to ${c.end} -vf "crop=ih*9/16:ih,scale=1080:1920" -c:a copy clip_${c.id}.mp4`;
         return `
-          <div class="card rounded-xl p-4 space-y-2">
-            <div class="flex justify-between items-center text-xs text-neutral-400">
-              <span>${c.start}s – ${c.end}s (${c.end - c.start}s)</span>
-              <button onclick="deleteClip(${c.id})" class="text-red-400 hover:underline">Remove</button>
+          <div class="card rounded-xl p-4 space-y-2.5">
+            <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <label class="text-neutral-400">Start(s)</label>
+                <input type="number" value="${c.start}" onchange="updateClip(${c.id}, 'start', this.value)"
+                  class="w-16 bg-neutral-900 border border-neutral-700 rounded px-1.5 py-1 text-xs" />
+                <label class="text-neutral-400">End(s)</label>
+                <input type="number" value="${c.end}" onchange="updateClip(${c.id}, 'end', this.value)"
+                  class="w-16 bg-neutral-900 border border-neutral-700 rounded px-1.5 py-1 text-xs" />
+                <span class="gold font-semibold">${duration}s</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="previewClip(${c.id})" class="text-amber-300 hover:underline font-medium">Preview Clip</button>
+                <button type="button" onclick="deleteClip(${c.id})" class="text-red-400 hover:underline">Remove</button>
+              </div>
             </div>
-            <input value="${c.title.replace(/"/g, '&quot;')}" onchange="updateClip(${c.id}, 'title', this.value)"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded px-2 py-1.5 text-sm" />
+            <input value="${escapeHtml(c.title)}" onchange="updateClip(${c.id}, 'title', this.value)"
+              class="w-full bg-neutral-900 border border-neutral-700 rounded px-2.5 py-1.5 text-sm" />
             <textarea onchange="updateClip(${c.id}, 'description', this.value)" rows="2"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded px-2 py-1.5 text-xs">${c.description}</textarea>
+              class="w-full bg-neutral-900 border border-neutral-700 rounded px-2.5 py-1.5 text-xs">${escapeHtml(c.description)}</textarea>
+            <input value="${escapeHtml(c.tags)}" onchange="updateClip(${c.id}, 'tags', this.value)"
+              placeholder="tag1, tag2, tag3"
+              class="w-full bg-neutral-900 border border-neutral-700 rounded px-2.5 py-1 text-xs" />
             <div class="grid grid-cols-2 gap-2">
               <select onchange="updateClip(${c.id}, 'channelId', this.value)"
                 class="bg-neutral-900 border border-neutral-700 rounded px-2 py-1.5 text-xs">
@@ -274,17 +527,22 @@
                 <option value="public" ${c.privacy === "public" ? "selected" : ""}>Public</option>
               </select>
             </div>
-            <div class="bg-neutral-950 border border-neutral-800 rounded p-2 text-[11px] font-mono text-neutral-400 break-all">${ffmpegCmd}</div>
-            <button onclick="publishClip(${c.id})" class="w-full bg-gold font-semibold text-xs py-2 rounded-lg hover:opacity-90">
-              OK — Publish to Selected YouTube Channel
+            <div class="bg-neutral-950 border border-neutral-800 rounded p-2 text-[11px] font-mono text-neutral-400 break-all">${escapeHtml(ffmpegCmd)}</div>
+            <button type="button" onclick="preparePublish(${c.id})" class="w-full bg-gold font-semibold text-xs py-2 rounded-lg hover:opacity-90">
+              Export Metadata JSON for Colab Upload
             </button>
           </div>
         `;
       }).join("");
     }
 
-    renderChannels();
-    renderClips();
+    function renderAll() {
+      renderWorkspaceBar();
+      renderChannels();
+      renderClips();
+    }
+
+    renderAll();
   </script>
 </body>
 </html>
